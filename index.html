@@ -71,6 +71,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;
   box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 -2px 3px rgba(0,0,0,.3)}
 .peg.empty{background:radial-gradient(circle,var(--hole) 0 30%,#0e0b08 32% 46%,transparent 48%);box-shadow:none}
 .peg.dark{color:rgba(255,255,255,.7)}
+.peg.blk{box-shadow:0 0 0 2px #7a6a5e,0 3px 0 rgba(0,0,0,.45)}
 .board{--p:min(44px,calc((100vw - 150px)/var(--len)));background:linear-gradient(180deg,var(--board2),var(--board));border-radius:20px;padding:10px;box-shadow:0 10px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);color:#e9dfd3}
 .slots{display:flex;gap:8px;justify-content:center;padding:14px 8px;background:var(--hole);border-radius:14px;margin:10px 0 14px;--p:min(52px,calc((100vw - 110px)/var(--len)))}
 .slots .peg{cursor:pointer}
@@ -143,8 +144,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 </main>
 <script>
 {
-const COLS=[['#e5383b','R','Red'],['#ffd60a','Y','Yellow'],['#2bb673','G','Green'],['#2f80ed','B','Blue'],['#ff8c1a','O','Orange'],['#a259d9','P','Purple'],['#ff70a6','K','Pink'],['#f5f5f5','W','White']];
-const DARK=new Set([3,5]);
+const COLS=[['#e5383b','R','Red'],['#ffd60a','Y','Yellow'],['#2bb673','G','Green'],['#2f80ed','B','Blue'],['#f5f5f5','W','White'],['#262626','K','Black'],['#ff8c1a','O','Orange'],['#a259d9','P','Purple']];
+const DARK=new Set([3,5,7]);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={mode:2,len:4,cols:6,max:10,dup:1,sym:0,names:['Player 1','Player 2']};
@@ -155,7 +156,7 @@ let G={setter:0,code:[],guesses:[],cur:[],over:false,scores:[[],[]]};
 function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;window.scrollTo(0,0)}
 function peg(i,extra=''){
   if(i==null)return `<button class="peg empty" aria-label="Empty" ${extra}></button>`;
-  const c=COLS[i];return `<button class="peg${DARK.has(i)?' dark':''}" style="--c:${c[0]}" aria-label="${c[2]}" ${extra}>${S.sym?c[1]:''}</button>`;
+  const c=COLS[i];return `<button class="peg${DARK.has(i)?' dark':''}${i===5?' blk':''}" style="--c:${c[0]}" aria-label="${c[2]}" ${extra}>${S.sym?c[1]:''}</button>`;
 }
 function palette(el,used,cb){
   el.style.setProperty('--n',S.cols);
