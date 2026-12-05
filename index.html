@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Codebreaker</title>
+<meta name="theme-color" content="#2b231d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -57,11 +61,12 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;
   <div class="card">
     <div class="field"><span>Pegs in the code</span><div class="seg" data-k="len"><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div></div>
     <div class="field"><span>Colours</span><div class="seg" data-k="cols"><button data-v="4">4</button><button data-v="6">6</button><button data-v="8">8</button></div></div>
-    <div class="field"><span>Guesses allowed</span><div class="seg" data-k="max"><button data-v="8">8</button><button data-v="10">10</button><button data-v="12">12</button></div></div>
+    <div class="field"><span>Guesses allowed</span><div class="seg" data-k="max"><button data-v="8">8</button><button data-v="10">10</button><button data-v="12">12</button><button data-v="0" aria-label="Unlimited">∞</button></div></div>
     <div class="field"><span>Repeat colours in code</span><div class="seg" data-k="dup"><button data-v="1">Yes</button><button data-v="0">No</button></div></div>
     <div class="field"><span>Letters on pegs</span><div class="seg" data-k="sym"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   </div>
   <button class="big" id="go">Start</button>
+  <button class="ghost big" id="install" style="margin-top:8px" hidden>Install as app</button>
   <p class="muted" style="margin-top:10px">Settings are remembered on this phone.</p>
 </section>
 
@@ -237,10 +242,11 @@ function drawPlay(){
   const b=$('board');b.style.setProperty('--len',S.len);
   const kc=Math.ceil(S.len/2);
   $('playTitle').textContent=S.mode===2?`${breaker()} is guessing`:'Crack the code';
-  $('playCount').textContent=`Guess ${Math.min(G.guesses.length+1,S.max)} of ${S.max}`;
+  $('playCount').textContent=S.max?`Guess ${Math.min(G.guesses.length+1,S.max)} of ${S.max}`:`Guess ${G.guesses.length+(G.over?0:1)}`;
   $('shield').innerHTML=`<span class="lbl">?</span>`+(G.over?`<div class="code">${G.code.map(i=>peg(i,'tabindex="-1"')).join('')}</div>`:`<div class="cover">${'? '.repeat(S.len).trim()}</div>`)+`<span style="width:${kc*16}px"></span>`;
   let h='';
-  for(let r=0;r<S.max;r++){
+  const nRows=S.max||G.guesses.length+(G.over?0:1);
+  for(let r=0;r<nRows;r++){
     const g=G.guesses[r],cur=!G.over&&r===G.guesses.length;
     const cells=g?g.g:cur?G.cur:[];
     const pegs=Array.from({length:S.len},(_,i)=>peg(cells[i]??null,cur?`data-c="${i}"`:'tabindex="-1"')).join('');
@@ -264,7 +270,7 @@ $('check').onclick=()=>{
   if(firstEmpty()!=null)return;
   const f=feedback(G.cur,G.code);
   G.guesses.push({g:G.cur.slice(),f});G.cur=[];
-  if(f.b===S.len)endRound(true);else if(G.guesses.length>=S.max)endRound(false);
+  if(f.b===S.len)endRound(true);else if(S.max&&G.guesses.length>=S.max)endRound(false);
   drawPlay();
   const r=$('currow');if(r)r.scrollIntoView({block:'nearest',behavior:'smooth'});
 };
@@ -274,9 +280,10 @@ $('quit').onclick=()=>{
   setTimeout(()=>{delete $('quit').dataset.sure;$('quit').textContent='Give up'},3000);
 };
 $('menu').onclick=()=>{drawSetup();show('s-setup')};
+const penalty=()=>S.max?S.max+1:Math.max(15,G.guesses.length+1);
 function endRound(won){
   G.over=true;G.won=won;
-  if(S.mode===2)G.scores[1-G.setter].push(won?G.guesses.length:S.max+1);
+  if(S.mode===2)G.scores[1-G.setter].push(won?G.guesses.length:penalty());
 }
 function drawResult(){
   const el=$('result');
@@ -287,7 +294,7 @@ function drawResult(){
     const tot=G.scores.map(a=>a.reduce((x,y)=>x+y,0));
     h+=`<table><thead><tr><th>Codebreaker</th><th class="num">Rounds</th><th class="num">Total guesses</th></tr></thead><tbody>`+
       [0,1].map(p=>`<tr><td>${esc(S.names[p])}</td><td class="num">${G.scores[p].length}</td><td class="num">${tot[p]}</td></tr>`).join('')+
-      `</tbody></table><p class="muted" style="margin-top:8px">Fewest total guesses wins once you've both had equal turns. A failed round counts as ${S.max+1}.</p>`;
+      `</tbody></table><p class="muted" style="margin-top:8px">Fewest total guesses wins once you've both had equal turns. ${S.max?`A failed round counts as ${S.max+1}.`:'A round given up counts as 15, or guesses made + 1 if that is more.'}</p>`;
     h+=`<div class="row-btns"><button id="swap">Swap: ${esc(breaker())} sets next</button><button class="ghost" id="same">${esc(setterName())} sets again</button></div>`;
   }else h+=`<div class="row-btns"><button id="again">New code</button></div>`;
   h+=`<div class="row-btns"><button class="ghost" id="toMenu">Settings</button></div>`;
@@ -299,6 +306,13 @@ function drawResult(){
 }
 
 drawSetup();
+
+/* ---- installable app ---- */
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});
+addEventListener('appinstalled',()=>{deferred=null;$('install').hidden=true});
+$('install').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('install').hidden=true};
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 }
 </script>
 </body>
