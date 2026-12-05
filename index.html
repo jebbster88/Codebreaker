@@ -4,7 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Codebreaker</title>
-<meta name="theme-color" content="#2b231d">
+<meta name="theme-color" content="#0b1020">
+<script>
+/* Colour schemes, shared with the other games on this site (same storage key). */
+window.SCHEMES=[
+/* id, name, bg, board, board2, hole, accent, ink, muted, card, stock, player colour to skip */
+['midnight','Midnight felt','#0b1020','#18223d','#22304f','#070b16','#2ec4b6','#e9eef6','#8e9ab3','#141c33','#eef2f7',0],
+['green','Card-room green','#0a1410','#15412d','#1d533a','#06100b','#e9dcb5','#eef2e6','#93a89a','#12261c','#f6f1e3',-1],
+['violet','Graphite violet','#0f1013','#1f2129','#2a2d38','#0a0b0d','#8b7cf6','#e7e7ee','#9a9cab','#191a20','#f3f2f8',3],
+['ice','Ink and ice','#090e13','#16232e','#1f303e','#060a0e','#7dd3fc','#e2edf3','#8ea3b1','#111b23','#eef5f8',0],
+['plum','Plum night','#140c17','#2c1733','#3a2043','#0d070f','#f472b6','#f2e6f0','#ab95a8','#1f1224','#f8f0f6',1],
+['mono','Mono','#0d0d0f','#1c1c20','#26262b','#08080a','#f1f1f1','#ececec','#9a9a9f','#17171a','#f5f5f5',-1]];
+window.applyScheme=function(id){
+  const s=SCHEMES.find(x=>x[0]===id)||SCHEMES[0],r=document.documentElement;
+  ['bg','board','board2','hole','acc','ink','muted','card','stock'].forEach((n,i)=>r.style.setProperty('--'+n,s[i+2]));
+  r.dataset.scheme=s[0];
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=s[2];
+  try{localStorage.setItem('game-scheme',s[0])}catch(e){}
+  return s;
+};
+(function(){let id='midnight';try{id=localStorage.getItem('game-scheme')||id}catch(e){}applyScheme(id)})();
+</script>
+
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -16,19 +37,18 @@
    PICTURE: the board itself, rows of peg holes, the shield, the key-peg grids.
    COLOUR and TYPE: dark board plastic, bright peg colours, warm table ground; Rubik.
    LAYOUT: one centred column; board on top, palette and buttons pinned at the bottom. */
-:root{color-scheme:light dark;--bg:light-dark(#efe6d8,#15110e);--ink:light-dark(#231c16,#f2ebe2);--muted:light-dark(#6d6258,#a89c90);
---board:#2b231d;--board2:#3a2f27;--hole:#16110d;--edge:#54453a;--acc:#ffb703;--card:light-dark(#fffaf2,#211b16)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#0b1020;--ink:#e9eef6;--muted:#8e9ab3;--board:#18223d;--board2:#22304f;--hole:#070b16;--acc:#2ec4b6;--card:#141c33;--stock:#eef2f7;
+--onacc:var(--bg);--hi:color-mix(in srgb,var(--board2) 72%,var(--ink) 28%);--deep:color-mix(in srgb,var(--hole) 55%,#000);--edge:color-mix(in srgb,var(--board2) 60%,var(--muted) 40%)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 main{max-width:560px;margin:0 auto;padding:16px 14px 0}
 h1{font-size:34px;line-height:1.05;margin:4px 0 4px;font-weight:800;text-wrap:balance}
 h2{font-size:22px;line-height:1.15;margin:0 0 6px;font-weight:800}
 p{margin:0 0 12px}.muted{color:var(--muted);font-size:14px}
-button{font:inherit;font-weight:600;min-height:44px;border-radius:12px;border:0;padding:0 16px;cursor:pointer;color:#231c16;background:var(--acc)}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:12px;border:0;padding:0 16px;cursor:pointer;color:var(--onacc);background:var(--acc)}
 button.ghost{background:transparent;color:var(--ink);border:2px solid currentColor}
 button:disabled{opacity:.35;cursor:default}
-button:focus-visible,.peg:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #4cc9f0;outline-offset:2px}
+button:focus-visible,.peg:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .screen[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -40,6 +60,11 @@ button:focus-visible,.peg:focus-visible,select:focus-visible,input:focus-visible
 .setup .card{background:var(--card);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 2px 0 rgba(0,0,0,.08)}
 .field{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
 .field:last-child{border:0}
+.field.col{flex-direction:column;align-items:stretch;gap:8px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:var(--b);border:2px solid color-mix(in srgb,var(--muted) 45%,transparent);display:grid;place-items:center}
+.sw::after{content:"";width:14px;height:14px;border-radius:50%;background:var(--a)}
+.sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
 .seg{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .seg button{min-width:44px;padding:0 10px;background:transparent;color:var(--ink);border:2px solid color-mix(in srgb,var(--muted) 50%,transparent)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -64,23 +89,24 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;
     <div class="field"><span>Guesses allowed</span><div class="seg" data-k="max"><button data-v="8">8</button><button data-v="10">10</button><button data-v="12">12</button><button data-v="0" aria-label="Unlimited">∞</button></div></div>
     <div class="field"><span>Repeat colours in code</span><div class="seg" data-k="dup"><button data-v="1">Yes</button><button data-v="0">No</button></div></div>
     <div class="field"><span>Letters on pegs</span><div class="seg" data-k="sym"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+    <div class="field col"><span>Colours: <b id="schemeName" style="font-weight:600"></b></span><div class="swatches" id="schemes"></div></div>
   </div>
   <button class="big" id="go">Start</button>
   <button class="ghost big" id="install" style="margin-top:8px" hidden>Install as app</button>
-  <p class="muted" style="margin-top:10px">Settings are remembered on this phone.</p>
+  <p class="muted" style="margin-top:10px">Settings are remembered on this device.</p>
 </section>
 
 <style>
 .peg{--c:#000;width:var(--p);height:var(--p);border-radius:50%;flex:none;border:0;padding:0;min-height:0;display:grid;place-items:center;font-size:calc(var(--p)*.36);font-weight:800;color:rgba(0,0,0,.55);
   background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75) 0 12%,transparent 34%),radial-gradient(circle at 50% 60%,var(--c) 0 58%,color-mix(in srgb,var(--c) 70%,#000) 100%);
   box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 -2px 3px rgba(0,0,0,.3)}
-.peg.empty{background:radial-gradient(circle,var(--hole) 0 30%,#0e0b08 32% 46%,transparent 48%);box-shadow:none}
+.peg.empty{background:radial-gradient(circle,var(--hole) 0 30%,var(--deep) 32% 46%,transparent 48%);box-shadow:none}
 .peg.dark{color:rgba(255,255,255,.7)}
-.peg.blk{box-shadow:0 0 0 2px #7a6a5e,0 3px 0 rgba(0,0,0,.45)}
-.board{--p:min(44px,calc((100vw - 150px)/var(--len)));background:linear-gradient(180deg,var(--board2),var(--board));border-radius:20px;padding:10px;box-shadow:0 10px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);color:#e9dfd3}
+.peg.blk{box-shadow:0 0 0 2px var(--muted),0 3px 0 rgba(0,0,0,.45)}
+.board{--p:min(44px,calc((100vw - 150px)/var(--len)));background:linear-gradient(180deg,var(--board2),var(--board));border-radius:20px;padding:10px;box-shadow:0 10px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);color:var(--ink)}
 .slots{display:flex;gap:8px;justify-content:center;padding:14px 8px;background:var(--hole);border-radius:14px;margin:10px 0 14px;--p:min(52px,calc((100vw - 110px)/var(--len)))}
 .slots .peg{cursor:pointer}
-.slots .peg.empty{background:radial-gradient(circle,#2a221c 0 40%,#0e0b08 42% 52%,transparent 54%)}
+.slots .peg.empty{background:radial-gradient(circle,var(--board2) 0 40%,var(--deep) 42% 52%,transparent 54%)}
 .palette{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;justify-items:center;--p:min(48px,calc((100vw - 90px)/var(--n)))}
 .palette .peg{cursor:pointer}
 .palette .peg:disabled{opacity:.2}
@@ -97,7 +123,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;
 
 <style>
 .hand{min-height:70vh;display:grid;place-content:center;text-align:center;gap:14px}
-.shieldart{width:min(280px,70vw);height:90px;margin:0 auto;border-radius:16px 16px 8px 8px;background:linear-gradient(180deg,#5a4a3e,#2b231d);display:grid;place-items:center;color:var(--acc);font-weight:800;font-size:30px;letter-spacing:.3em;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.shieldart{width:min(280px,70vw);height:90px;margin:0 auto;border-radius:16px 16px 8px 8px;background:linear-gradient(180deg,var(--hi),var(--board));display:grid;place-items:center;color:var(--acc);font-weight:800;font-size:30px;letter-spacing:.3em;box-shadow:0 8px 20px rgba(0,0,0,.35)}
 </style>
 <section class="screen hand" id="s-hand" hidden>
   <div class="shieldart" aria-hidden="true">? ? ? ?</div>
@@ -109,18 +135,18 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;
 <style>
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
 .top h2{margin:0}
-.shield{display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#5a4a3e,#3a2f27);border-radius:12px;padding:8px;margin-bottom:8px}
+.shield{display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,var(--hi),var(--board2));border-radius:12px;padding:8px;margin-bottom:8px}
 .shield .lbl{width:24px;text-align:center;color:var(--acc);font-weight:800}
-.shield .cover{flex:1;height:var(--p);border-radius:10px;background:repeating-linear-gradient(90deg,#2b231d 0 10px,#33291f 10px 20px);display:grid;place-items:center;color:var(--acc);font-weight:800;letter-spacing:.3em}
+.shield .cover{flex:1;height:var(--p);border-radius:10px;background:repeating-linear-gradient(90deg,var(--board) 0 10px,var(--board2) 10px 20px);display:grid;place-items:center;color:var(--acc);font-weight:800;letter-spacing:.3em}
 .shield .code{flex:1;display:flex;gap:6px;justify-content:center}
 .rows{display:flex;flex-direction:column;gap:6px}
 .row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px}
-.row .n{width:24px;text-align:center;font-size:13px;color:#a89c90;flex:none}
+.row .n{width:24px;text-align:center;font-size:13px;color:var(--muted);flex:none}
 .row .pegs{flex:1;display:flex;gap:6px;justify-content:center}
-.row.cur{background:rgba(255,183,3,.16);outline:2px solid rgba(255,183,3,.55)}
+.row.cur{background:color-mix(in srgb,var(--acc) 16%,transparent);outline:2px solid color-mix(in srgb,var(--acc) 55%,transparent)}
 .row.cur .peg{cursor:pointer}
 .keys{display:grid;grid-template-columns:repeat(var(--kc),12px);gap:4px;flex:none;width:calc(var(--kc)*16px)}
-.key{width:12px;height:12px;border-radius:50%;background:#0e0b08}
+.key{width:12px;height:12px;border-radius:50%;background:var(--deep)}
 .key.b{background:#f7f3ee;box-shadow:0 1px 0 rgba(0,0,0,.5)}
 .key.w{background:#e5383b;box-shadow:0 1px 0 rgba(0,0,0,.5)}
 .dock{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin-top:12px;border-top:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
@@ -149,7 +175,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 </main>
 
 <style>
-.modal{position:fixed;inset:0;background:rgba(10,8,6,.6);display:grid;place-items:center;padding:20px;z-index:10}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px;z-index:10}
 .modal[hidden]{display:none}
 .modal .box{background:var(--card);color:var(--ink);border-radius:18px;padding:20px;max-width:360px;width:100%;box-shadow:0 12px 30px rgba(0,0,0,.4)}
 .modal .row-btns{margin-top:16px}
@@ -225,6 +251,7 @@ function randomCode(){
 
 /* ---- setup ---- */
 function drawSetup(){
+  drawSchemes();
   for(const seg of document.querySelectorAll('.seg')){
     const k=seg.dataset.k;
     for(const b of seg.children)b.setAttribute('aria-pressed',String(+b.dataset.v===+S[k]));
@@ -342,6 +369,14 @@ function drawResult(){
   on('same',newRound);on('again',newRound);
   on('toMenu',toSetup);
 }
+
+/* ---- colour scheme picker ---- */
+function drawSchemes(){
+  const cur=document.documentElement.dataset.scheme;
+  $('schemes').innerHTML=SCHEMES.map(s=>`<button class="sw" data-s="${s[0]}" style="--b:${s[3]};--a:${s[6]}" aria-label="${s[1]}" aria-pressed="${s[0]===cur}"></button>`).join('');
+  $('schemeName').textContent=(SCHEMES.find(s=>s[0]===cur)||SCHEMES[0])[1];
+}
+$('schemes').onclick=e=>{const b=e.target.closest('[data-s]');if(b){applyScheme(b.dataset.s);drawSetup()}};
 
 drawSetup();
 

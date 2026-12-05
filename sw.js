@@ -1,7 +1,7 @@
 // Codebreaker service worker: lets the app install and work offline.
 // Pages are fetched network-first so updates appear when online;
 // everything else (icons, fonts) is served from cache when available.
-const CACHE = 'codebreaker-v2';
+const CACHE = 'codebreaker-v3';
 const CORE = [
   './',
   './index.html',
