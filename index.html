@@ -147,6 +147,20 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 </section>
 
 </main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(10,8,6,.6);display:grid;place-items:center;padding:20px;z-index:10}
+.modal[hidden]{display:none}
+.modal .box{background:var(--card);color:var(--ink);border-radius:18px;padding:20px;max-width:360px;width:100%;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.modal .row-btns{margin-top:16px}
+</style>
+<div class="modal" id="confirm" hidden role="dialog" aria-modal="true" aria-labelledby="cTitle">
+  <div class="box">
+    <h2 id="cTitle">Leave this game?</h2>
+    <p id="cText" class="muted">The current round will be lost.</p>
+    <div class="row-btns"><button class="ghost" id="cNo">Keep playing</button><button id="cYes">Leave</button></div>
+  </div>
+</div>
 <script>
 {
 const COLS=[['#e5383b','R','Red'],['#ffd60a','Y','Yellow'],['#2bb673','G','Green'],['#2f80ed','B','Blue'],['#f5f5f5','W','White'],['#262626','K','Black'],['#ff8c1a','O','Orange'],['#a259d9','P','Purple']];
@@ -158,7 +172,31 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('cb-settings')||'{}'))}catch
 const save=()=>{try{localStorage.setItem('cb-settings',JSON.stringify(S))}catch(e){}};
 let G={setter:0,code:[],guesses:[],cur:[],over:false,scores:[[],[]]};
 
-function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;window.scrollTo(0,0)}
+/* ---- leaving a game: confirm, and catch the Android back gesture ---- */
+let onYes=null,ignorePop=false;
+function ask(title,text,yes){$('cTitle').textContent=title;$('cText').textContent=text;onYes=yes;$('confirm').hidden=false;$('cNo').focus()}
+function closeAsk(){$('confirm').hidden=true;onYes=null}
+$('cNo').onclick=closeAsk;
+$('cYes').onclick=()=>{const f=onYes;closeAsk();if(f)f()};
+$('confirm').onclick=e=>{if(e.target.id==='confirm')closeAsk()};
+function guard(){try{if(!(history.state&&history.state.cb))history.pushState({cb:1},'')}catch(e){}}
+function toSetup(){
+  drawSetup();show('s-setup');
+  try{if(history.state&&history.state.cb){ignorePop=true;history.back()}}catch(e){}
+}
+addEventListener('popstate',()=>{
+  if(ignorePop){ignorePop=false;return}
+  if(!$('confirm').hidden){closeAsk();guard();return}
+  const inPlay=!$('s-play').hidden&&!G.over,inSet=!$('s-set').hidden||!$('s-hand').hidden;
+  if(inPlay||inSet){
+    guard();
+    ask(inPlay?'Leave this game?':'Leave without starting?',inPlay?'The secret code and your guesses so far will be lost.':'The code will be cleared.',toSetup);
+  }else if($('s-setup').hidden){drawSetup();show('s-setup')}
+});
+function show(id){
+  for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;window.scrollTo(0,0);
+  if(id!=='s-setup')guard();
+}
 function peg(i,extra=''){
   if(i==null)return `<button class="peg empty" aria-label="Empty" ${extra}></button>`;
   const c=COLS[i];return `<button class="peg${DARK.has(i)?' dark':''}${i===5?' blk':''}" style="--c:${c[0]}" aria-label="${c[2]}" ${extra}>${S.sym?c[1]:''}</button>`;
@@ -227,7 +265,7 @@ function drawSet(){
 $('setSlots').onclick=e=>{const b=e.target.closest('[data-s]');if(b){G.code[+b.dataset.s]=undefined;drawSet()}};
 $('setRand').onclick=()=>{G.code=randomCode();drawSet()};
 $('setClear').onclick=()=>{G.code=[];drawSet()};
-$('setBack').onclick=()=>{drawSetup();show('s-setup')};
+$('setBack').onclick=()=>{if(G.code.some(x=>x!=null))ask('Leave without setting the code?','The pegs you have placed will be cleared.',toSetup);else toSetup()};
 $('setDone').onclick=()=>{
   $('handTitle').textContent='Code hidden';
   $('handText').textContent=`Hand the phone to ${breaker()}.`;
@@ -279,7 +317,7 @@ $('quit').onclick=()=>{
   $('quit').dataset.sure='1';$('quit').textContent='Tap again to give up';
   setTimeout(()=>{delete $('quit').dataset.sure;$('quit').textContent='Give up'},3000);
 };
-$('menu').onclick=()=>{drawSetup();show('s-setup')};
+$('menu').onclick=()=>{if(G.over)toSetup();else ask('Leave this game?','The secret code and your guesses so far will be lost.',toSetup)};
 const penalty=()=>S.max?S.max+1:Math.max(15,G.guesses.length+1);
 function endRound(won){
   G.over=true;G.won=won;
@@ -302,7 +340,7 @@ function drawResult(){
   const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   on('swap',()=>{G.setter=1-G.setter;newRound()});
   on('same',newRound);on('again',newRound);
-  on('toMenu',()=>{drawSetup();show('s-setup')});
+  on('toMenu',toSetup);
 }
 
 drawSetup();
